@@ -63,7 +63,7 @@ Claude reads only the short `description` of every installed skill. When a reque
 - **Tested before release.** Each version is reviewed and tested on real cases before it is published here; test notes live in each skill's README.
 - **No secrets, no personal data.** Skills never ask for API keys or passwords in the chat. Keys go in environment variables on your own machine.
 - **Pinned downloads.** When a skill downloads its own scripts (animated-reels), it uses a fixed commit and checks every file's SHA-256 before running anything.
-- **Versioned.** Every release is listed in the [changelog](CHANGELOG.md) and tagged in git (`skill-name-vX.Y`), so you can always go back to a previous version.
+- **Versioned.** Every release is listed in the [changelog](CHANGELOG.md), and older versions stay in the git history.
 
 ## Em português
 

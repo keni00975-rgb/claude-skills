@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes, per skill. Versions follow `MAJOR.MINOR.PATCH`: a new major means the way you use the skill changed, a minor adds abilities, a patch fixes problems. Each release is tagged in git as `skill-name-vX.Y.Z`.
+All notable changes, per skill. Versions follow `MAJOR.MINOR.PATCH`: a new major means the way you use the skill changed, a minor adds abilities, a patch fixes problems.
 
 ## n8n-automation
 
