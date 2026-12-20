@@ -89,7 +89,7 @@ These skills are provided **as is**, for educational and productivity purposes, 
 
 ## Em português
 
-Skills prontas para o Claude fazer trabalhos específicos com qualidade: estratégia de negócios, criação de prompts, reels animados e automações no n8n. Todas respondem no idioma de quem usa, inclusive português.
+Skills prontas que orientam o Claude em tarefas específicas: estratégia de negócios, criação de prompts, reels animados e automações no n8n. Todas respondem no idioma de quem usa, inclusive português.
 
 **Como instalar no claude.ai:** baixe a pasta da skill, compacte em `.zip`, abra **Plugins** (ou *Personalizar → Skills*) no Claude e envie o arquivo. **No Claude Code:** copie a pasta para `~/.claude/skills/`.
 
