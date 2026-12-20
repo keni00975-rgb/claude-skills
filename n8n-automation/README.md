@@ -60,3 +60,7 @@ All tests ran on n8n 2.50.16 (Dec 2026). The checker's negative test cases are k
 - n8n 2.x: **confirmed** (tested on 2.50).
 - n8n 1.x: most JSON imports; "Publish" is the "Active" toggle there. Not tested.
 - n8n 3.0 (beta): **experimental**. Notes come from the official breaking-changes page; not tested.
+
+## License
+
+[CC BY-NC 4.0](../LICENSE): free to use and adapt with credit to Kenneth ([keni00975-rgb/skills](https://github.com/keni00975-rgb/skills)); no commercial use without permission.

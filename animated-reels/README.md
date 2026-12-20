@@ -53,3 +53,7 @@ A Claude skill that turns an idea into a finished vertical video (Reels, TikTok,
 ## Limits
 
 The 3D look is stylised, not cinematic. Rendering takes about 1–2× the video length. Music, logos, photos and voices must be yours or licensed.
+
+## License
+
+[CC BY-NC 4.0](../LICENSE): free to use and adapt with credit to Kenneth ([keni00975-rgb/skills](https://github.com/keni00975-rgb/skills)); no commercial use without permission.

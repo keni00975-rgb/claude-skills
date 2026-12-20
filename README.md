@@ -7,8 +7,9 @@
 ![Skills](https://img.shields.io/badge/skills-4-8a6d3b)
 ![Works with](https://img.shields.io/badge/works%20with-Claude.ai%20%7C%20Claude%20Code-c8a97e)
 ![Language](https://img.shields.io/badge/answers%20in-your%20language-6b5b45)
+[![License: CC BY-NC 4.0](https://img.shields.io/badge/license-CC%20BY--NC%204.0-a0855b)](LICENSE)
 
-[Skills](#skills) · [Install](#install) · [How a skill works](#how-a-skill-works) · [Quality](#quality-and-safety) · [Changelog](CHANGELOG.md) · [Português](#em-português)
+[Skills](#skills) · [Install](#install) · [How a skill works](#how-a-skill-works) · [Quality](#quality-and-safety) · [Changelog](CHANGELOG.md) · [License](#license) · [Português](#em-português)
 
 </div>
 
@@ -65,8 +66,22 @@ Claude reads only the short `description` of every installed skill. When a reque
 - **Pinned downloads.** When a skill downloads its own scripts (animated-reels), it uses a fixed commit and checks every file's SHA-256 before running anything.
 - **Versioned.** Every release is listed in the [changelog](CHANGELOG.md), and older versions stay in the git history.
 
+## License
+
+Created by **Kenneth** ([@keni00975-rgb](https://github.com/keni00975-rgb)). Licensed under [CC BY-NC 4.0](LICENSE).
+
+- **You can** use these skills, share them and adapt them, for free.
+- **You must** give credit: name the author, link to this repository and say if you changed something.
+- **You cannot** sell them or use them commercially (including adapted versions) without written permission.
+
+Suggested credit: `Based on "skill-name" by Kenneth (github.com/keni00975-rgb/skills), CC BY-NC 4.0.`
+
+For commercial use, open an issue in this repository.
+
 ## Em português
 
 Skills prontas para o Claude fazer trabalhos específicos com qualidade: estratégia de negócios, criação de prompts, reels animados e automações no n8n. Todas respondem no idioma de quem usa, inclusive português.
 
 **Como instalar no claude.ai:** baixe a pasta da skill, compacte em `.zip`, abra **Plugins** (ou *Personalizar → Skills*) no Claude e envie o arquivo. **No Claude Code:** copie a pasta para `~/.claude/skills/`.
+
+**Licença:** CC BY-NC 4.0. Pode usar, compartilhar e adaptar de graça, desde que dê os créditos ao autor (Kenneth) com o link deste repositório. Não é permitido vender nem usar comercialmente sem autorização por escrito.

@@ -29,3 +29,7 @@ It only triggers when the deliverable is a prompt. To get the task itself done, 
 | Path | Purpose |
 |---|---|
 | `SKILL.md` | The skill (single file, no dependencies) |
+
+## License
+
+[CC BY-NC 4.0](../LICENSE): free to use and adapt with credit to Kenneth ([keni00975-rgb/skills](https://github.com/keni00975-rgb/skills)); no commercial use without permission.
