@@ -9,6 +9,11 @@ These items are ideas approved for later versions. Nothing below exists in the s
 - Avoid abrupt cuts: tiny audio crossfades and a punch-in or cutaway to hide jump cuts.
 - Report what was removed (time ranges) so the user can restore any cut.
 
+### Also in v1.3 — Anticipation in the animations
+- Before an element moves, it makes a small opposite movement (pulls back or squashes slightly, about 0.1 s), then goes: the motion feels intentional instead of mechanical.
+- Applied to entrances, exits and moving elements in all three styles; subtle by default so text stays readable.
+- Keeps the existing ease-out, ease-in-out and overshoot; anticipation only adds the wind-up before them.
+
 ## v1.4 — Custom covers
 - Generate a cover (thumbnail) automatically for each reel.
 - Build its visuals from the video's own content: hook title, key icon or frame, palette.
