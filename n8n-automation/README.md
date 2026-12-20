@@ -63,4 +63,4 @@ All tests ran on n8n 2.50.16 (Dec 2026). The checker's negative test cases are k
 
 ## License
 
-[CC BY-NC 4.0](../LICENSE): free to use and adapt with credit to Kenneth ([keni00975-rgb/skills](https://github.com/keni00975-rgb/skills)); no commercial use without permission.
+[CC BY-NC 4.0](../LICENSE): free to use and adapt with credit to Kenneth ([keni00975-rgb/claude-skills](https://github.com/keni00975-rgb/claude-skills)); no commercial use without permission.

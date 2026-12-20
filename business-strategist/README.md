@@ -35,4 +35,4 @@ Sharing your budget, hours, skills or location is optional; the skill uses whate
 
 ## License
 
-[CC BY-NC 4.0](../LICENSE): free to use and adapt with credit to Kenneth ([keni00975-rgb/skills](https://github.com/keni00975-rgb/skills)); no commercial use without permission.
+[CC BY-NC 4.0](../LICENSE): free to use and adapt with credit to Kenneth ([keni00975-rgb/claude-skills](https://github.com/keni00975-rgb/claude-skills)); no commercial use without permission.

@@ -28,7 +28,7 @@ FILES = {
     "references/script-guide.md": "eebfbf3d09318dbd0b6391e2d4c44c9664be2e9329e6ae688942fd37e28b60ee",
     "references/spec.md": "4a49fca9aa173589af252b3ef9ce36310ee397c1a8168f1947baea9fc4dde0ae",
 }
-base = f"https://raw.githubusercontent.com/keni00975-rgb/skills/{COMMIT}/animated-reels/"
+base = f"https://raw.githubusercontent.com/keni00975-rgb/claude-skills/{COMMIT}/animated-reels/"
 got = {}
 for path, digest in FILES.items():  # verify everything first, write only if all match
     data = urllib.request.urlopen(base + path, timeout=30).read()

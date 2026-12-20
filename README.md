@@ -39,9 +39,9 @@ Each folder is one self-contained skill. The folder name matches the skill `name
 **Claude Code**
 
 ```bash
-git clone https://github.com/keni00975-rgb/skills.git
-cp -r skills/n8n-automation ~/.claude/skills/        # all projects
-# or: cp -r skills/n8n-automation .claude/skills/   # one project only
+git clone https://github.com/keni00975-rgb/claude-skills.git
+cp -r claude-skills/n8n-automation ~/.claude/skills/        # all projects
+# or: cp -r claude-skills/n8n-automation .claude/skills/   # one project only
 ```
 
 Skills enabled on claude.ai also sync to Claude Code when you sign in with the same account. Run `/skills` to check.
@@ -74,7 +74,7 @@ Created by **Kenneth** ([@keni00975-rgb](https://github.com/keni00975-rgb)). Lic
 - **You must** give credit: name the author, link to this repository and say if you changed something.
 - **You cannot** sell them or use them commercially (including adapted versions) without written permission.
 
-Suggested credit: `Based on "skill-name" by Kenneth (github.com/keni00975-rgb/skills), CC BY-NC 4.0.`
+Suggested credit: `Based on "skill-name" by Kenneth (github.com/keni00975-rgb/claude-skills), CC BY-NC 4.0.`
 
 For commercial use, open an issue in this repository.
 
