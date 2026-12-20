@@ -1,0 +1,200 @@
+{
+  "name": "Example - Telegram AI assistant with memory",
+  "nodes": [
+    {
+      "id": "13f82e43-6dbf-4af2-8fde-ce9a1f064369",
+      "name": "On Telegram message",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "webhookId": "3d11de21-515c-45a1-b78b-2a375eda20b9"
+    },
+    {
+      "id": "751aea71-c4a6-427d-a5eb-ca1291c41be6",
+      "name": "Is allowed user?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.message.from.id }}",
+              "rightValue": "123456789",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b7b127ec-0773-4e05-b224-678d1b008e3a",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        -50
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "You are a helpful personal assistant. Answer in Portuguese, in at most 5 short sentences."
+        }
+      }
+    },
+    {
+      "id": "58bd3064-a513-4550-a29d-654854388345",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        380,
+        150
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "29b607fe-b62b-46cf-b7f6-4c251718e80b",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        520,
+        150
+      ],
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('On Telegram message').item.json.message.chat.id }}",
+        "contextWindowLength": 10
+      }
+    },
+    {
+      "id": "0142d032-eaa2-4771-974d-d41572790d82",
+      "name": "Reply on Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        760,
+        -50
+      ],
+      "parameters": {
+        "chatId": "={{ $('On Telegram message').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "49438c40-50e3-4036-a706-2bca3b435691",
+      "name": "Note: who can use",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        -250
+      ],
+      "parameters": {
+        "content": "## Why the If\nOnly the owner's Telegram id may spend AI credits.",
+        "height": 140,
+        "width": 280
+      }
+    }
+  ],
+  "connections": {
+    "On Telegram message": {
+      "main": [
+        [
+          {
+            "node": "Is allowed user?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is allowed user?": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Reply on Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  },
+  "pinData": {}
+}

@@ -1,0 +1,292 @@
+{
+  "name": "Example - branch, merge and summarize",
+  "nodes": [
+    {
+      "id": "1c61f956-52a6-4cbe-a456-dc9bac802b4d",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "abcae2de-5daa-47bb-bd78-3910cbcd8dc1",
+      "name": "Every day at 8am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8b6f1e82-a0c4-468d-820e-91bfe22d825a",
+      "name": "Make sample orders",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        100
+      ],
+      "parameters": {
+        "jsCode": "return [{json:{id:1,first:'Ana',last:'Silva',price:120,qty:2,created_at:'2026-12-18T10:00:00Z'}},{json:{id:2,first:'Bruno',last:'Lima',price:30,qty:1,created_at:'2026-12-19T09:00:00Z'}}];"
+      }
+    },
+    {
+      "id": "4fb05c9d-efdb-4e14-bfaf-6ec77d154d49",
+      "name": "Build order fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        100
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "fullName",
+              "value": "={{ $json.first }} {{ $json.last }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "total",
+              "value": "={{ $json.price * $json.qty }}",
+              "type": "number"
+            },
+            {
+              "id": "a3",
+              "name": "day",
+              "value": "={{ DateTime.fromISO($json.created_at).setZone('America/Sao_Paulo').toFormat('dd/MM/yyyy') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "a3946ed2-e826-4d01-9452-a1a6437ece59",
+      "name": "Is big order?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.total }}",
+              "rightValue": 100,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "64827faa-fefc-4f15-a0db-7d55b3a3abc9",
+      "name": "Tag as VIP",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "tier",
+              "value": "vip",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "2edd6273-ef03-455d-8ea3-7f8425cc34f5",
+      "name": "Tag as normal",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        200
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b2",
+              "name": "tier",
+              "value": "normal",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "3a997af8-d803-483a-8885-43e79f332057",
+      "name": "Merge tiers",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1100,
+        100
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "6c2ffc49-f9cb-4509-b8db-06153c4c9d3b",
+      "name": "Summarize totals",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        100
+      ],
+      "parameters": {
+        "jsCode": "const items=$input.all();return [{json:{count:items.length,sum:items.reduce((s,i)=>s+i.json.total,0),vip:items.filter(i=>i.json.tier==='vip').map(i=>i.json.fullName)}}];"
+      }
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Make sample orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every day at 8am": {
+      "main": [
+        [
+          {
+            "node": "Make sample orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make sample orders": {
+      "main": [
+        [
+          {
+            "node": "Build order fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build order fields": {
+      "main": [
+        [
+          {
+            "node": "Is big order?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is big order?": {
+      "main": [
+        [
+          {
+            "node": "Tag as VIP",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tag as normal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag as VIP": {
+      "main": [
+        [
+          {
+            "node": "Merge tiers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag as normal": {
+      "main": [
+        [
+          {
+            "node": "Merge tiers",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge tiers": {
+      "main": [
+        [
+          {
+            "node": "Summarize totals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  },
+  "pinData": {}
+}
