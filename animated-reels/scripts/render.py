@@ -11,7 +11,7 @@ Needs: Python 3.9+, Pillow, numpy, ffmpeg/ffprobe on PATH. No network needed
 (fonts are fetched from the Google Fonts GitHub repo once if available; system
 fonts are used otherwise). See references/spec.md for the spec format.
 """
-import argparse, json, math, os, random, shutil, subprocess, sys, urllib.request
+import argparse, json, math, os, random, re, shutil, subprocess, sys, urllib.request
 from functools import lru_cache
 
 import numpy as np
@@ -25,18 +25,18 @@ CONTENT_TOP, CONTENT_BOTTOM = 250, 1330
 THEMES = {
     # paper / cut-out looks
     "kraft":  dict(bg="#E8D9BE", bg2="#DCC9A6", ink="#2A2420", surface="#FBF6EA",
-                   accents=["#D9573B", "#2F6F73", "#E9A93B", "#6C5B9E"], cap_fg="#FFFFFF", cap_hl="#F2C14E", cap_stroke="#2A2420"),
+                   accents=["#D9573B", "#2F6F73", "#D4901C", "#6C5B9E"], cap_fg="#FFFFFF", cap_hl="#F2C14E", cap_stroke="#2A2420"),
     "ivory":  dict(bg="#F4EEE2", bg2="#E9DFCC", ink="#3A3129", surface="#FFFDF7",
                    accents=["#B5835A", "#7A8B6F", "#C9A66B", "#8C6F5E"], cap_fg="#FFFFFF", cap_hl="#E8C68E", cap_stroke="#3A3129"),
     "pastel": dict(bg="#F7E6E1", bg2="#EED5CF", ink="#2D2A3A", surface="#FFFFFF",
-                   accents=["#F28C8C", "#7CC6B8", "#F6C667", "#9A8CF2"], cap_fg="#FFFFFF", cap_hl="#F6C667", cap_stroke="#2D2A3A"),
+                   accents=["#F28C8C", "#7CC6B8", "#E0A93A", "#9A8CF2"], cap_fg="#FFFFFF", cap_hl="#F6C667", cap_stroke="#2D2A3A"),
     # 3D looks
     "candy":    dict(bg="#FFD6E4", bg2="#C9D7FF", ink="#1F1D3A", surface="#FFFFFF",
-                     accents=["#FF5C8A", "#5B7CFF", "#FFB23F", "#2EC4A6"], cap_fg="#FFFFFF", cap_hl="#FFE14D", cap_stroke="#1F1D3A"),
+                     accents=["#FF5C8A", "#5B7CFF", "#F29A1F", "#2EC4A6"], cap_fg="#FFFFFF", cap_hl="#FFE14D", cap_stroke="#1F1D3A"),
     "midnight": dict(bg="#151A3A", bg2="#2C2F7A", ink="#FFFFFF", surface="#262B5E",
                      accents=["#7C5CFF", "#22D3EE", "#FF6FB5", "#FACC15"], cap_fg="#FFFFFF", cap_hl="#22D3EE", cap_stroke="#0B0E24"),
     "mint":     dict(bg="#DDF5EC", bg2="#BDE8F2", ink="#163B3A", surface="#FFFFFF",
-                     accents=["#18A999", "#3D7DD8", "#FF8A5B", "#F4C430"], cap_fg="#FFFFFF", cap_hl="#FF8A5B", cap_stroke="#163B3A"),
+                     accents=["#18A999", "#3D7DD8", "#FF8A5B", "#E0A800"], cap_fg="#FFFFFF", cap_hl="#FF8A5B", cap_stroke="#163B3A"),
 }
 DEFAULT_THEME = {"paper": "kraft", "3d": "candy", "presenter": "candy"}
 
@@ -73,9 +73,12 @@ def font_path(kind):
     fname, url = FONT_FILES[kind]
     local = os.path.join(FONT_CACHE, fname)
     if not os.path.exists(local):
-        try:
+        try:  # HTTPS, fixed URL, 20 s timeout, only kept if it really is a font file
             os.makedirs(FONT_CACHE, exist_ok=True)
-            urllib.request.urlretrieve(url, local)
+            data = urllib.request.urlopen(url, timeout=20).read()
+            if data[:4] in (b"\x00\x01\x00\x00", b"OTTO", b"true") and len(data) < 5_000_000:
+                with open(local, "wb") as fh:
+                    fh.write(data)
         except Exception:
             if os.path.exists(local):
                 os.remove(local)
@@ -109,6 +112,44 @@ def shade(h, f):
 def luminance(h):
     r, g, b, _ = rgb(h)
     return 0.299 * r + 0.587 * g + 0.114 * b
+
+
+def contrast(a, b):
+    def rl(h):
+        c = [v / 255 for v in rgb(h)[:3]]
+        c = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    l1, l2 = sorted((rl(a), rl(b)), reverse=True)
+    return (l1 + 0.05) / (l2 + 0.05)
+
+
+THEME_KEYS = ["bg", "bg2", "ink", "surface", "accents", "cap_fg", "cap_hl", "cap_stroke"]
+
+
+def resolve_theme(spec, style):
+    """Preset name, full custom dict, or preset + partial `colors` overrides. Checks readability."""
+    tname = spec.get("theme", DEFAULT_THEME.get(style, "kraft"))
+    if isinstance(tname, str):
+        if tname not in THEMES:
+            warn(f'unknown theme "{tname}", using {DEFAULT_THEME.get(style, "kraft")}')
+            tname = DEFAULT_THEME.get(style, "kraft")
+        th = dict(THEMES[tname])
+    else:
+        th = dict(THEMES[DEFAULT_THEME.get(style, "kraft")]); th.update(tname); tname = "custom"
+    th.update(spec.get("colors", {}))
+    th.setdefault("bg2", th["bg"])
+    if len(th["accents"]) < 2:
+        th["accents"] = list(th["accents"]) * 2
+    checks = [("ink", "surface", 4.5, "text on cards"), ("cap_fg", "cap_stroke", 4.5, "captions"),
+              ("cap_hl", "cap_stroke", 3.0, "highlighted caption word")]
+    for a, b, need, what in checks:
+        c = contrast(th[a], th[b])
+        if c < need:
+            warn(f"palette: low contrast for {what} ({c:.1f}:1, need {need}:1) - change {a} or {b}")
+    for acc in th["accents"]:
+        if contrast(acc, th["surface"]) < 2.0:
+            warn(f"palette: accent {acc} barely visible on cards ({contrast(acc, th['surface']):.1f}:1)")
+    return th, tname
 
 
 def on_color(h, theme):
@@ -146,14 +187,28 @@ def wrap(text, fnt, max_w):
     return lines
 
 
+WARNINGS = []
+CTX = {"scene": None}
+
+
+def warn(msg):
+    tag = f"scene {CTX['scene'] + 1}: " if CTX["scene"] is not None else ""
+    if tag + msg not in WARNINGS:
+        WARNINGS.append(tag + msg)
+
+
 def fit_text(text, kind, max_w, max_lines, size, min_size=40):
+    orig = size
     while size > min_size:
         f = font(kind, size)
         lines = wrap(text, f, max_w)
         if len(lines) <= max_lines and all(f.getlength(l) <= max_w for l in lines):
+            if size < orig * 0.6:
+                warn(f'text shrunk a lot to fit: "{text[:40]}" (shorter text reads better on phones)')
             return f, lines
         size -= 4
     f = font(kind, min_size)
+    warn(f'text too long, shrunk to minimum size: "{text[:40]}" (shorten it)')
     return f, wrap(text, f, max_w)
 
 
@@ -390,6 +445,41 @@ class Material:
         out.alpha_composite(hlimg)
         return out
 
+def torn_edge(n, rng, amp=26):
+    """Irregular torn-paper profile: slow wander + fine ragged teeth."""
+    y, v, out = 0.0, 0.0, []
+    for _ in range(n):
+        v = 0.85 * v + rng.uniform(-1, 1) * 1.4
+        y = max(-amp, min(amp, y + v))
+        out.append(y + rng.uniform(-3.5, 3.5))
+    return out
+
+
+def torn_sheet(w, h, color, fringe_color, seed=0):
+    """A sheet of coloured paper torn along its top and bottom edges: ragged outline, a white
+    fibrous fringe where the paper core shows through, soft shadow and grain."""
+    rng = random.Random(seed)
+    P, step = 60, 6
+    n = w // step + 2
+    top, bot = torn_edge(n, rng), torn_edge(n, rng)
+    ftop = [max(5, 13 + rng.uniform(-6, 9)) for _ in range(n)]
+    fbot = [max(5, 13 + rng.uniform(-6, 9)) for _ in range(n)]
+    def poly(t_off, b_off):
+        pts = [(P + k * step, P + 40 + top[k] - t_off[k]) for k in range(n)]
+        pts += [(P + k * step, P + h - 40 + bot[k] + b_off[k]) for k in reversed(range(n))]
+        return pts
+    size = (w + 2 * P, h + 2 * P)
+    m_col = Image.new("L", size, 0); ImageDraw.Draw(m_col).polygon(poly([0] * n, [0] * n), fill=255)
+    m_fr = Image.new("L", size, 0); ImageDraw.Draw(m_fr).polygon(poly(ftop, fbot), fill=255)
+    m_fr = m_fr.filter(ImageFilter.GaussianBlur(0.8))
+    out = Image.new("RGBA", size, (0, 0, 0, 0))
+    sh = Image.new("RGBA", size, (40, 25, 10, 0)); sh.putalpha(m_fr.filter(ImageFilter.GaussianBlur(14)).point(lambda v: int(v * 0.5)))
+    out.alpha_composite(sh, (0, 18))
+    fr = Image.new("RGBA", size, rgb(fringe_color)); fr.putalpha(m_fr); out.alpha_composite(fr)
+    col = Image.new("RGBA", size, rgb(color)); col.putalpha(m_col); out.alpha_composite(col)
+    return apply_grain(out, 18)
+
+
 # ---------------------------------------------------------------- elements
 class El:
     def __init__(self, sprite, cx, cy, at=0.0, anim="pop", dur=0.45, dynamic=None, float_amp=1.0, z=0, sway=True):
@@ -557,11 +647,14 @@ def L_hook(k, d, dur, words):
         els.append(El(k.pill(d["kicker"].upper(), k.acc(1), 44), W / 2, 430, 0.0, "down"))
     lines, f = k.title_lines(d.get("title", ""), 920, 4, d.get("size", 130))
     lh = f.size * 1.12
-    y0 = y - (len(lines) - 1) * lh / 2
+    ic = 230 if len(lines) <= 3 else 180
+    block = len(lines) * lh + ((ic + 40) if d.get("icon") else 0)
+    top = max(520, min(y - block / 2, CONTENT_BOTTOM - 40 - block))
+    y0 = top + lh / 2
     for i, s in enumerate(lines):
         els.append(El(s, W / 2, y0 + i * lh, 0.08 + 0.14 * i, "pop"))
     if d.get("icon"):
-        els.append(El(k.icon(d["icon"], 230, k.acc(2)), W / 2, y0 + len(lines) * lh + 170, 0.35 + 0.14 * len(lines), "pop"))
+        els.append(El(k.icon(d["icon"], ic, k.acc(2)), W / 2, top + len(lines) * lh + 40 + ic / 2, 0.35 + 0.14 * len(lines), "pop"))
     return els
 
 
@@ -784,7 +877,7 @@ class Background:
             for i in range(4):
                 r = rng.randint(260, 420)
                 b = Image.new("RGBA", (2 * r + 160, 2 * r + 160), (0, 0, 0, 0))
-                ImageDraw.Draw(b).ellipse([80, 80, 80 + 2 * r, 80 + 2 * r], fill=rgb(theme["accents"][i % 4], 45))
+                ImageDraw.Draw(b).ellipse([80, 80, 80 + 2 * r, 80 + 2 * r], fill=rgb(theme["accents"][i % len(theme["accents"])], 45))
                 self.blobs.append((b.filter(ImageFilter.GaussianBlur(60)), rng.uniform(0, W), rng.uniform(0, H), rng.uniform(0, 6.28)))
         self._decor = {}
 
@@ -810,7 +903,7 @@ class Background:
         if self.proc is None:
             vf = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={self.fps}"
             self.proc = subprocess.Popen(["ffmpeg", "-v", "error", "-i", self.video, "-vf", vf, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
-                                         stdout=subprocess.PIPE)
+                                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         while self.vidx < i:
             buf = self.proc.stdout.read(W * H * 3)
             if len(buf) < W * H * 3:
@@ -838,9 +931,11 @@ class Background:
         return f
 
 # ---------------------------------------------------------------- captions
-def chunk_words(words, max_words=3, max_chars=20):
+def chunk_words(words, max_words=3, max_chars=20, fits=None):
     chunks, cur = [], []
     for w in words:
+        if cur and fits and not fits(" ".join(x["w"] for x in cur + [w])):
+            chunks.append(cur); cur = []
         cur.append(w)
         txt = " ".join(x["w"] for x in cur)
         if len(cur) >= max_words or len(txt) >= max_chars or w["w"][-1:] in ".,!?:;":
@@ -857,8 +952,11 @@ class Captions:
         self.upper = cfg.get("uppercase", True)
         self.size = cfg.get("size", 78)
         self.y = cfg.get("y", CAPTION_Y)
-        self.chunks = chunk_words(words, cfg.get("max_words", 3))
         self.f = font(cfg.get("font", "black"), self.size)
+        def fits(txt):
+            txt = txt.upper() if self.upper else txt
+            return self.f.getlength(txt) + self.size * 0.6 * (len(txt.split()) + 1) <= W - 120
+        self.chunks = chunk_words(words, cfg.get("max_words", 3), 22, fits)
         self.cache = {}
 
     def word_img(self, text, color, scale=1.0):
@@ -984,47 +1082,154 @@ def build_timeline(spec, base_dir):
     return t, all_words
 
 
-def build_audio(spec, total, base_dir, out_wav):
-    inputs, filters, labels = [], [], []
-    idx = 0
-    if spec.get("background_video"):
-        inputs += ["-i", spec["background_video"]]
-        filters.append(f"[{idx}:a]atrim=0:{total:.3f},asetpts=PTS-STARTPTS[a{idx}]"); labels.append(f"[a{idx}]"); idx += 1
+def has_audio(path):
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", path],
+                       capture_output=True, text=True)
+    return r.returncode == 0 and bool(r.stdout.strip())
+
+
+TARGET_LUFS, TARGET_TP = -14.0, -1.5
+
+
+def build_audio(spec, total, base_dir, out_wav, info):
+    """Voice bus (video audio + narration + scene clips) and music bus; music is ducked under the voice
+    with a sidechain compressor, then the mix is padded/trimmed to the video length."""
+    inputs, voice, idx = [], [], 0
+    vid = spec.get("background_video")
+    if vid:
+        if has_audio(vid):
+            inputs += ["-i", vid]; voice.append(f"[{idx}:a]aresample=48000,atrim=0:{total:.3f},asetpts=PTS-STARTPTS"); idx += 1
+        else:
+            info["notes"].append("background video has no audio track: rendered without it")
+    texts = []  # what the narration should say, so check.py can confirm it is really audible in the file
     narr = spec.get("narration")
     if narr:
-        if not os.path.isabs(narr):
-            narr = os.path.join(base_dir, narr)
-        inputs += ["-i", narr]
-        filters.append(f"[{idx}:a]aresample=44100[a{idx}]"); labels.append(f"[a{idx}]"); idx += 1
+        narr = narr if os.path.isabs(narr) else os.path.join(base_dir, narr)
+        if os.path.exists(narr) and has_audio(narr):
+            inputs += ["-i", narr]; voice.append(f"[{idx}:a]aresample=48000"); idx += 1
+            texts.extend(sc.get("spoken_text") or sc.get("say") or sc.get("text", "") for sc in spec["scenes"])
+        else:
+            warn(f"narration file missing or without audio: {narr}")
     for sc in spec["scenes"]:
         a = sc.get("audio")
-        if a and os.path.exists(a):
-            inputs += ["-i", a]
+        if a and os.path.exists(a) and has_audio(a):
             ms = int(sc["_start"] * 1000)
-            filters.append(f"[{idx}:a]aresample=44100,adelay={ms}|{ms}[a{idx}]"); labels.append(f"[a{idx}]"); idx += 1
+            inputs += ["-i", a]; voice.append(f"[{idx}:a]aresample=48000,adelay={ms}|{ms}"); idx += 1
+            if not narr:
+                texts.append(sc.get("spoken_text") or sc.get("say") or sc.get("text", ""))
+        elif a:
+            warn(f"scene audio missing or unreadable: {a}")
     music = spec.get("music")
+    mus = None
     if music:
-        if not os.path.isabs(music):
-            music = os.path.join(base_dir, music)
-        if os.path.exists(music):
+        music = music if os.path.isabs(music) else os.path.join(base_dir, music)
+        if os.path.exists(music) and has_audio(music):
             inputs += ["-stream_loop", "-1", "-i", music]
-            vol = float(spec.get("music_volume", 0.12))
-            filters.append(f"[{idx}:a]aresample=44100,volume={vol},afade=t=out:st={max(0, total - 1.5):.2f}:d=1.5[a{idx}]"); labels.append(f"[a{idx}]"); idx += 1
-    if not labels:
+            vol = float(spec.get("music_volume", 0.22))
+            mus = (f"[{idx}:a]aresample=48000,aformat=channel_layouts=stereo,volume={vol},afade=t=in:d=0.6,"
+                   f"afade=t=out:st={max(0, total - 1.5):.2f}:d=1.5"); idx += 1
+        else:
+            warn(f"music file missing or without audio: {music}")
+    info["has_voice"], info["has_music"] = bool(voice), bool(mus)
+    # what the voice should say: the scripts of the narrated scenes, plus, for a presenter's own recording,
+    # its transcript (spec "words"); without a transcript only signal checks are possible
+    if spec.get("background_video") and any("aresample=48000,atrim" in v for v in voice):
+        texts.insert(0, " ".join(w["w"] for w in spec.get("words", [])) if spec.get("words") else None)
+    info["narration_text"] = None if None in texts else (" ".join(t for t in texts if t).strip() or None)
+    for src in [inputs[k + 1] for k, x in enumerate(inputs) if x == "-i"]:
+        if source_clipped(src):
+            warn(f"source audio is clipped/distorted: {os.path.basename(src)} - normalising can't repair it; "
+                 "re-record or regenerate it at a lower level")
+    if not voice and not mus:
         return None
-    fc = ";".join(filters) + ";" + "".join(labels) + f"amix=inputs={len(labels)}:normalize=0:duration=longest,atrim=0:{total:.3f}[out]"
-    cmd = ["ffmpeg", "-y", "-v", "error"] + inputs + ["-filter_complex", fc, "-map", "[out]", "-ac", "2", "-ar", "44100", out_wav]
-    subprocess.run(cmd, check=True)
+    parts = []
+    if voice:
+        for j, v in enumerate(voice):
+            parts.append(f"{v},aformat=channel_layouts=stereo[v{j}]")
+        parts.append("".join(f"[v{j}]" for j in range(len(voice))) + f"amix=inputs={len(voice)}:normalize=0:duration=longest[voice]")
+    if voice and mus:
+        duck = spec.get("ducking", True)
+        parts.append(f"{mus}[mus]")
+        if duck:  # music drops ~10-12 dB while someone speaks, comes back in the pauses
+            parts.append("[voice]asplit=2[vmix][vkey]")
+            parts.append("[mus][vkey]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=500:knee=4[mduck]")
+            parts.append("[vmix][mduck]amix=inputs=2:normalize=0:duration=first[mix]")
+        else:
+            parts.append("[voice][mus]amix=inputs=2:normalize=0:duration=first[mix]")
+        last = "mix"
+    elif voice:
+        last = "voice"
+    else:
+        parts.append(f"{mus}[mus]"); last = "mus"
+    parts.append(f"[{last}]apad,atrim=0:{total:.3f},asetpts=PTS-STARTPTS[out]")
+    raw = out_wav + ".raw.wav"
+    subprocess.run(["ffmpeg", "-y", "-v", "error"] + inputs + ["-filter_complex", ";".join(parts), "-map", "[out]",
+                    "-ac", "2", "-ar", "48000", raw], check=True)
+    # two-pass loudness normalisation: measure, then apply the measured values (linear, no pumping)
+    m = loudnorm_measure(raw)
+    if m and float(m["input_i"]) > -70:
+        af = (f"loudnorm=I={TARGET_LUFS}:TP={TARGET_TP}:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
+              f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", raw, "-af", af, "-ar", "48000", "-ac", "2", out_wav], check=True)
+        os.remove(raw)
+    else:
+        info["notes"].append("audio mix is silent: loudness normalisation skipped")
+        os.replace(raw, out_wav)
     return out_wav
+
+
+def source_clipped(path):
+    """Many consecutive samples at full scale = the file was already distorted before mixing."""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-vn", "-af",
+                        "astats=measure_overall=Peak_level+Peak_count:measure_perchannel=none", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    import re
+    pk = re.findall(r"Peak level dB:\s+(-?[\d.]+)", r.stderr)
+    pc = re.findall(r"Peak count:\s+([\d.]+)", r.stderr)
+    # Peak count = samples sitting at the peak value. Normalised speech (e.g. a TTS engine that scales each
+    # sentence to 0 dBFS) has a handful; clipped audio has dozens to thousands. The flat factor alone gave
+    # false alarms on normalised, undistorted voices, so it no longer decides on its own.
+    return bool(pk) and float(pk[-1]) > -0.1 and bool(pc) and float(pc[-1]) > 20
+
+
+def loudnorm_measure(path):
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-af",
+                        f"loudnorm=I={TARGET_LUFS}:TP={TARGET_TP}:LRA=11:print_format=json", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    txt = r.stderr
+    try:
+        return json.loads(txt[txt.rindex("{"):txt.rindex("}") + 1])
+    except ValueError:
+        return None
+
+
+def measure_output(path):
+    """Integrated loudness and true peak of the FINAL file (what the viewer hears)."""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-vn", "-af", "ebur128=peak=true", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    import re
+    i = re.findall(r"I:\s+(-?[\d.]+|-inf) LUFS", r.stderr)
+    tp = re.findall(r"Peak:\s+(-?[\d.]+|-inf) dBFS", r.stderr)
+    f = lambda v: float("-inf") if v == "-inf" else float(v)
+    return (f(i[-1]) if i else None), (f(tp[-1]) if tp else None)
+
+
+def speech_windows(words, gap=0.7):
+    win = []
+    for w in sorted(words, key=lambda x: x["start"]):
+        if win and w["start"] - win[-1][1] <= gap:
+            win[-1][1] = max(win[-1][1], w["end"])
+        else:
+            win.append([w["start"], w["end"]])
+    return [[round(a, 2), round(b, 2)] for a, b in win]
+
 
 # ---------------------------------------------------------------- main render
 class Renderer:
     def __init__(self, spec, base_dir, fps=None):
         self.spec = spec
         self.style = spec.get("style", "paper")
-        tname = spec.get("theme", DEFAULT_THEME.get(self.style, "kraft"))
-        self.theme = dict(THEMES[tname]) if isinstance(tname, str) else dict(tname)
-        self.theme.update(spec.get("colors", {}))
+        self.theme, tname = resolve_theme(spec, self.style)
         self.fps = int(fps or spec.get("fps", 30))
         title_font = spec.get("title_font", "serif" if (self.style == "paper" and tname == "ivory") else "black")
         self.mat_style = spec.get("cutaway_style", "3d") if self.style == "presenter" else self.style
@@ -1035,8 +1240,11 @@ class Renderer:
         self.total, self.words = build_timeline(spec, base_dir)
         if vid:
             vd = probe_duration(vid)
-            if vd:
-                self.total = min(self.total, vd)
+            if vd is None:
+                sys.exit(f"cannot read background video: {vid}")
+            if self.total > vd + 0.3:
+                warn(f"narration/captions run {self.total - vd:.1f}s past the end of the video: last frame is held "
+                     "(trim the script or record a longer take)")
         bg_style = self.mat_style if self.style == "presenter" else self.style
         self.bg = Background(bg_style, self.theme, vid, self.fps)
         cap = spec.get("captions", {"enabled": True})
@@ -1047,9 +1255,49 @@ class Renderer:
         if i not in self.scene_els:
             sc = self.spec["scenes"][i]
             random.seed(i * 101)
+            prev_ctx, CTX["scene"] = CTX["scene"], i
             lay = LAYOUTS.get(sc.get("layout", "hook"), L_hook)
+            if sc.get("layout", "hook") not in LAYOUTS:
+                warn(f'unknown layout "{sc.get("layout")}", using hook')
             self.scene_els[i] = lay(self.kit, sc.get("data", {}), sc["_dur"], sc["_words_local"])
+            CTX["scene"] = prev_ctx
         return self.scene_els[i]
+
+    def lint(self):
+        """Pre-render quality checks: layout, pacing, safe zones, palette. Returns the warning list."""
+        sc_list = self.spec["scenes"]
+        pad_px = card_offset(self.kit)
+        for i, sc in enumerate(sc_list):
+            CTX["scene"] = i
+            els = self.els(i)
+            lay = sc.get("layout", "hook")
+            if i and lay == sc_list[i - 1].get("layout", "hook") and lay not in OVERLAY_LAYOUTS:
+                warn(f'same layout "{lay}" as the previous scene - vary it')
+            if lay not in ("title", "lower_third", "badge", "none"):
+                for el in els:
+                    top = el.cy - el.sprite.height / 2 + pad_px
+                    bot = el.cy + el.sprite.height / 2 - pad_px
+                    if top < 180:
+                        warn("an element reaches the top edge (app UI zone) - shorten the title")
+                    if bot > CAPTION_Y - 70 and self.captions:
+                        warn("an element overlaps the caption zone - fewer items or shorter text")
+            times = sorted({round(e.at, 1) for e in els})
+            if sc["_dur"] > 5 and (len(times) < 2 or times[-1] < sc["_dur"] - 3.5):
+                warn(f"{sc['_dur']:.1f}s with nothing new appearing in the second half - split the scene or add cued items")
+            if i == 0 and sc["_dur"] > 4 and self.style != "presenter":
+                warn("hook scene longer than 4s - make the opening punchier")
+        CTX["scene"] = None
+        tgt = self.spec.get("target_seconds")
+        if tgt and abs(self.total - float(tgt)) > 5:
+            warn(f"total length {self.total:.1f}s is far from the target {tgt}s")
+        if sc_list and sc_list[-1].get("layout") not in ("cta", "lower_third") and self.style != "presenter":
+            warn("last scene is not a call to action")
+        if self.captions:
+            for ch in self.captions.chunks:
+                txt = " ".join(w["w"] for w in ch)
+                if self.captions.f.getlength(txt.upper() if self.captions.upper else txt) > W - 100:
+                    warn(f'caption chunk too wide, will be shrunk: "{txt}"')
+        return WARNINGS
 
     def scene_at(self, t):
         for i, sc in enumerate(self.spec["scenes"]):
@@ -1057,7 +1305,7 @@ class Renderer:
                 return i
         return len(self.spec["scenes"]) - 1
 
-    def frame(self, fi):
+    def raw_frame(self, fi):
         t = fi / self.fps
         i = self.scene_at(t)
         sc = self.spec["scenes"][i]
@@ -1072,33 +1320,97 @@ class Renderer:
             zoom = float(sc.get("zoom", 1.12 if i % 2 else 1.0))
         f = self.bg.frame(t, fi, i, cutaway, zoom)
         is_last = i == len(self.spec["scenes"]) - 1
+        if self.style == "3d" and self.spec.get("transitions", True):
+            is_last = True  # no fade-out: the zoom-through transition carries the old scene away
         for el in sorted(self.els(i), key=lambda e: e.z):
             draw_el(f, el, lt, sc["_dur"], self.mat_style, is_last)
+        return f, i, cutaway
+
+    def swipe_sprite(self, i):
+        key = ("swipe", i)
+        if key not in self.scene_els:
+            self.scene_els[key] = torn_sheet(W + 360, 2050, self.kit.acc(i), self.theme["surface"], seed=77 + i).rotate(
+                -6, expand=True, resample=Image.BICUBIC)
+        return self.scene_els[key]
+
+    def frame(self, fi):
+        """Scene frame + style transition + captions.
+
+        paper: a torn-paper sheet sweeps up across the cut (0.4s, hides the hard cut)
+        3d / cutaways: zoom-through crossfade from the previous scene (0.25s)
+        presenter: hard cut with alternating punch-in zoom (the standard talking-head cut)"""
+        t = fi / self.fps
+        f, i, cutaway = self.raw_frame(fi)
+        trans = self.spec.get("transitions", True)
+        if trans and len(self.spec["scenes"]) > 1:
+            starts = [sc["_start"] for sc in self.spec["scenes"][1:]]
+            c = min(starts, key=lambda x: abs(x - t))
+            d = t - c
+            ci = self.scene_at(c + 1e-6)
+            prev_cut = self.spec["scenes"][ci - 1].get("layout") not in OVERLAY_LAYOUTS if self.style == "presenter" else True
+            this_cut = self.spec["scenes"][ci].get("layout") not in OVERLAY_LAYOUTS if self.style == "presenter" else True
+            if self.mat_style == "paper" and self.style == "paper" and abs(d) < 0.24:
+                sp = self.swipe_sprite(ci)  # taller than the frame: fully covers it at the cut
+                p = ease_in_out((d + 0.24) / 0.48)
+                y = int(H + 80 - p * (H + sp.height + 160))
+                paste_clip(f, sp, (W - sp.width) // 2, y)
+            elif (self.mat_style != "paper" or self.style == "presenter") and 0 <= d < 0.25 and (prev_cut or this_cut):
+                p = ease_in_out(d / 0.25)
+                prev, _, _ = self.raw_frame(max(0, int(round(c * self.fps)) - 1))
+                z = 1 + 0.18 * p
+                pw, ph = int(W / z), int(H / z)
+                prev = prev.crop(((W - pw) // 2, (H - ph) // 2, (W + pw) // 2, (H + ph) // 2)).resize((W, H), Image.BILINEAR)
+                z2 = 1.10 - 0.10 * p
+                nw, nh = int(W / z2), int(H / z2)
+                cur = f.crop(((W - nw) // 2, (H - nh) // 2, (W + nw) // 2, (H + nh) // 2)).resize((W, H), Image.BILINEAR)
+                f = Image.blend(prev, cur, p)
         if self.captions:
             self.captions.draw(f, t)
-        if self.spec.get("flash_transitions", self.style != "presenter") and lt < 0.08 and i > 0:
-            a = int(255 * (1 - lt / 0.08) * 0.5)
-            f.alpha_composite(Image.new("RGBA", (W, H), (255, 255, 255, a)))
         return f.convert("RGB")
+
+
+def print_report(out_path):
+    if WARNINGS:
+        print("QUALITY WARNINGS (fix before delivering):")
+        for w in WARNINGS:
+            print("  - " + w)
+    else:
+        print("quality lint: no warnings")
+    if out_path:
+        with open(out_path + ".report.json", "w", encoding="utf-8") as fh:
+            json.dump({"warnings": WARNINGS}, fh, ensure_ascii=False, indent=1)
+
+
+# Export standard for Reels / TikTok / Shorts
+EXPORT = dict(vcodec=["-c:v", "libx264", "-profile:v", "high", "-level:v", "4.2", "-pix_fmt", "yuv420p", "-preset", "medium"],
+              acodec=["-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-ac", "2"],
+              )
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("spec"); ap.add_argument("out")
+    ap.add_argument("spec"); ap.add_argument("out", nargs="?")
     ap.add_argument("--still", type=float, help="render a single frame at this time (seconds)")
     ap.add_argument("--sheet", action="store_true", help="contact sheet with one frame per scene")
+    ap.add_argument("--lint", action="store_true", help="only run the quality checks (no rendering)")
     ap.add_argument("--fps", type=int)
-    ap.add_argument("--crf", type=int, default=20)
+    ap.add_argument("--crf", type=int, default=18)
     a = ap.parse_args()
     for tool in ("ffmpeg", "ffprobe"):
         if not shutil.which(tool):
             sys.exit(f"{tool} not found. Install ffmpeg (or `pip install imageio-ffmpeg` and put its binary on PATH).")
     with open(a.spec, encoding="utf-8") as fh:
         spec = json.load(fh)
+    left = sorted(set(re.findall(r"\[(?:X|amount|group|short label|fact from your source)\]", json.dumps(spec, ensure_ascii=False))))
+    if left:  # template placeholders from the guides must never reach a video as if they were data
+        sys.exit(f"spec still contains placeholders {left}: replace them with real, sourced values (or remove the scene)")
     base = os.path.dirname(os.path.abspath(a.spec))
     r = Renderer(spec, base, a.fps)
+    r.lint()
+    if a.lint or not a.out:
+        print_report(None); return
     if a.still is not None:
-        r.frame(int(a.still * r.fps)).save(a.out); print(a.out); return
+        r.frame(int(a.still * r.fps)).save(a.out); print(a.out); print_report(None); return
     if a.sheet:
         thumbs = []
         for sc in spec["scenes"]:
@@ -1108,26 +1420,56 @@ def main():
         sheet = Image.new("RGB", (cols * 280 + 10, rows * 490 + 10), (30, 30, 30))
         for j, th in enumerate(thumbs):
             sheet.paste(th, (10 + (j % cols) * 280, 10 + (j // cols) * 490))
-        sheet.save(a.out); print(a.out); return
+        sheet.save(a.out); print(a.out); print_report(None); return
     n = int(math.ceil(r.total * r.fps))
     tmp_v = a.out + ".video.mp4"
     enc = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(r.fps),
-                            "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", str(a.crf), "-pix_fmt", "yuv420p", tmp_v],
+                            "-i", "-"] + EXPORT["vcodec"] + ["-crf", str(a.crf), "-r", str(r.fps), "-g", str(r.fps * 2), tmp_v],
                            stdin=subprocess.PIPE)
     for fi in range(n):
         enc.stdin.write(r.frame(fi).tobytes())
         if fi % (r.fps * 5) == 0:
             print(f"  frame {fi}/{n}", flush=True)
     enc.stdin.close(); enc.wait()
-    wav = build_audio(spec, r.total, base, a.out + ".audio.wav")
+    info = {"notes": []}
+    wav = build_audio(spec, r.total, base, a.out + ".audio.wav", info)
     if wav:
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", tmp_v, "-i", wav, "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
-                        "-shortest", "-movflags", "+faststart", a.out], check=True)
+        audio_in = ["-i", wav]
+    else:    # always ship an AAC track: some apps reject or mute video-only files
+        audio_in = ["-f", "lavfi", "-t", f"{r.total:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
+    mux = lambda src_audio, extra=[]: subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", tmp_v] + src_audio +
+                                                     ["-map", "0:v", "-map", "1:a", "-c:v", "copy"] + extra + EXPORT["acodec"] +
+                                                     ["-shortest", "-movflags", "+faststart", a.out], check=True)
+    mux(audio_in)
+    lufs, tp = measure_output(a.out) if wav else (None, None)
+    # loudness is verified on the exported file; one corrective pass if AAC encoding moved it
+    if wav and lufs is not None and lufs > -70 and (abs(lufs - TARGET_LUFS) > 1.0 or (tp is not None and tp > -1.0)):
+        gain = TARGET_LUFS - lufs
+        if tp is not None and tp + gain > -1.0:
+            gain = -1.0 - tp
+        mux(["-i", wav], ["-af", f"volume={gain:.2f}dB,alimiter=limit=0.85:level=false"])
+        info["notes"].append(f"loudness corrected after export by {gain:+.1f} dB")
+        lufs, tp = measure_output(a.out)
+    if wav:
         os.remove(wav)
-    else:
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", tmp_v, "-c", "copy", "-movflags", "+faststart", a.out], check=True)
     os.remove(tmp_v)
-    print(f"done: {a.out} ({r.total:.1f}s, {n} frames)")
+    side = {"file": os.path.basename(a.out), "fps": r.fps, "width": W, "height": H, "duration": round(r.total, 3),
+            "style": r.style, "dark_theme": luminance(r.theme["bg"]) < 70 and not spec.get("background_video"),
+            "has_voice": info.get("has_voice", False), "has_music": info.get("has_music", False),
+            "speech_windows": speech_windows(r.words) if info.get("has_voice") else [],
+            "intended_pauses": spec.get("intended_pauses", []),
+            "narration_text": info.get("narration_text"),
+            "language": spec.get("language") or (spec.get("voice") or {}).get("language"),
+            "audio_bitrate_target": 256000,
+            "loudness": {"integrated_lufs": lufs, "true_peak_dbtp": tp, "target_lufs": TARGET_LUFS},
+            "notes": info["notes"], "warnings": WARNINGS}
+    with open(a.out + ".render.json", "w", encoding="utf-8") as fh:
+        json.dump(side, fh, ensure_ascii=False, indent=1)
+    print(f"done: {a.out} ({r.total:.1f}s, {n} frames, 1080x1920 H.264 + AAC 48 kHz)"
+          + (f", {lufs:.1f} LUFS / {tp:.1f} dBTP measured" if lufs is not None and lufs > -70 else ""))
+    for nt in info["notes"]:
+        print("  note: " + nt)
+    print_report(None)
 
 
 if __name__ == "__main__":

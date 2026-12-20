@@ -9,14 +9,20 @@ One JSON file describes the whole reel. Paths are relative to the spec file.
   "colors": {"accents": ["#E63946", "#457B9D", "#F4A261", "#2A9D8F"]},   // optional overrides
   "title_font": "black",         // "black" (bold sans) or "serif" (editorial)
   "captions": {"enabled": true, "mode": "karaoke", "max_words": 3, "uppercase": true, "size": 78},
-  "music": "music.mp3",          // optional, royalty-free, looped and ducked
-  "music_volume": 0.12,
+  "music": "music.mp3",          // optional, royalty-free, looped, ducked under the voice
+  "music_volume": 0.22,          // level between sentences; "ducking": false turns ducking off
+  "intended_pauses": [[12.0, 13.5]],  // optional: deliberate silences (seconds) so check.py doesn't flag them
+  "language": "pt",              // narration language for the speech check (tts.py also stores it under "voice")
   "fps": 30,
   "scenes": [
     {"layout": "hook", "text": "Narration for this scene.", "data": {"title": "On-screen words"}}
   ]
 }
 ```
+
+`"target_seconds": 40` makes the renderer warn when the length is off by more than 5 s. `"transitions": false` turns off the style transitions.
+
+**Custom palette**: either keep a preset and override some keys, `"colors": {"accents": [...]}`, or pass a full dict as `"theme": {"bg": "#...", "ink": "#...", ...}` (missing keys come from the style's default). The renderer checks contrast (text on cards 4.5:1, captions 4.5:1, highlighted word 3:1, accents on cards 2:1) and prints a warning instead of failing.
 
 Theme keys you can override in `colors`: `bg`, `bg2`, `ink` (text), `surface` (cards), `accents` (list of 4), `cap_fg`, `cap_hl` (highlighted word), `cap_stroke`.
 
@@ -32,6 +38,7 @@ Caption modes: `karaoke` (chunk shown, spoken word highlighted), `pop` (words ap
 | `data` | layout content |
 | `duration` | seconds; normally leave it out (taken from the audio, or estimated at 2.6 words/s) |
 | `audio`, `words` | filled in by tts.py |
+| `spoken_text` | filled in by tts.py only with `--accept-spoken`: what the voice really said when it differs from `text` (captions follow it) |
 | `zoom` | presenter only: punch-in factor (default alternates 1.0 / 1.12) |
 
 Presenter-only top level: `"background_video": "talk.mp4"`, `"words": [...]` from transcribe.py, `"cutaway_style": "3d"|"paper"` (look of full-screen graphic scenes). Voice-only own recording: `"narration": "take.mp3"` plus `"words"`.

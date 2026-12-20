@@ -1,9 +1,9 @@
 # Scene recipes
 
-Copy, then change the words. Each recipe is one scene object for `scenes`.
+Copy, then change the words. Each recipe is one scene object for `scenes`. Values in `[brackets]` are placeholders: a statistic goes in only with a verifiable source (see `script-guide.md`, "Facts").
 
 ## Openers
-1. **Shock number**: `{"layout":"stat","text":"Nine out of ten startups fail in the first year.","data":{"value":90,"suffix":"%","label":"fail in year one","icon":"alert"}}`
+1. **Shock number**: `{"layout":"stat","text":"[X] percent of [group] [fact from your source].","data":{"value":"[X]","suffix":"%","label":"[short label]","icon":"alert"}}` (cite the source on screen or in the caption)
 2. **Bold claim**: `{"layout":"hook","text":"Saving money is the wrong goal.","data":{"kicker":"Money","title":"Saving money is the wrong goal","icon":"coin"}}`
 3. **Question**: `{"layout":"hook","text":"Why do rich people buy cheap cars?","data":{"title":"Why do rich people buy cheap cars?","icon":"search"}}`
 4. **Result promise**: `{"layout":"icon","text":"I tried this for 30 days.","data":{"icon":"calendar","title":"30 days testing it","text":"here's what happened"}}`
@@ -18,11 +18,11 @@ Copy, then change the words. Each recipe is one scene object for `scenes`.
 ## Comparing
 10. **Wrong vs right**: `{"layout":"compare","text":"Most people do this. Do this instead.","data":{"left":{"title":"Most people","items":["Buy on impulse"]},"right":{"title":"Do this","items":["Wait 48 hours"],"cue":"instead"}}}`
 11. **Before / after**: `{"layout":"compare","text":"Before, two hours a day. After, ten minutes.","data":{"left":{"title":"Before","items":["2 hours a day"]},"right":{"title":"After","items":["10 minutes"],"cue":"after"}}}`
-12. **Growth over time**: `{"layout":"bars","text":"Fifty a week becomes two thousand six hundred in a year.","data":{"title":"$50 a week","bars":[{"label":"3 months","value":650,"display":"650"},{"label":"6 months","value":1300,"display":"1.3k"},{"label":"1 year","value":2600,"display":"2.6k","cue":"year"}]}}`
+12. **Growth over time** (plain arithmetic: 50 × 52 weeks = 2,600, no source needed; check your own sums): `{"layout":"bars","text":"Fifty a week becomes two thousand six hundred in a year.","data":{"title":"$50 a week","bars":[{"label":"3 months","value":650,"display":"650"},{"label":"6 months","value":1300,"display":"1.3k"},{"label":"1 year","value":2600,"display":"2.6k","cue":"year"}]}}`
 13. **Ranking**: bars with `display` set to "#1", "#2", "#3".
 
 ## Proof
-14. **Big result**: `{"layout":"stat","text":"It saved me three hundred a month.","data":{"value":300,"prefix":"$ ","label":"saved per month","icon":"coin"}}`
+14. **Big result**: `{"layout":"stat","text":"It saved me [amount] a month.","data":{"value":"[amount]","prefix":"$ ","label":"saved per month","icon":"coin"}}` (a real, checkable result only)
 15. **Product / screenshot**: `{"layout":"image","text":"This is the app I use.","data":{"src":"app.png","caption":"The app I use"}}`
 16. **Testimonial**: `{"layout":"quote","text":"A client told me: I finally know where my money goes.","data":{"text":"I finally know where my money goes","author":"Client"}}`
 
