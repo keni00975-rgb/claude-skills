@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Generated output
+*.mp4
+*.mp3
+*.wav
+*.zip
+out/
+reels/
+
+# Local and secrets
+.env
+*.local.*
+.DS_Store
+Thumbs.db
