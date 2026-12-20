@@ -1,6 +1,6 @@
 # business-strategist (v2.4)
 
-A Claude skill that finds, analyses and helps launch real-world business and money-making opportunities, from side hustles to scalable companies. Generic: any country, any currency, any language (it answers in the user's language).
+A Claude skill that helps brainstorm, analyse and plan business ideas, from side hustles to larger companies. Generic: any country, any currency, any language (it answers in the user's language).
 
 ## What it does
 
@@ -11,6 +11,8 @@ A Claude skill that finds, analyses and helps launch real-world business and mon
 | **Executor** | You decided to start | A 7-day test with measurable targets, then 30- and 90-day plans |
 
 Every claim is labelled **Fact** (with a source), **Estimate** or **Hypothesis**. No easy-money promises.
+
+> **Educational only.** This is not financial, legal or tax advice. Numbers are estimates that can be wrong; no income or profit is promised. Check facts and talk to a qualified professional before investing money.
 
 ## Install
 

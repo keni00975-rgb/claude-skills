@@ -1,6 +1,6 @@
 # prompt-engineer (v1.2)
 
-A Claude skill that writes, improves or shortens prompts for any AI (ChatGPT, Claude, Gemini, image models, agents), so the job is done right the first time with the fewest **total** tokens: prompt + answer + retries.
+A Claude skill that writes, improves or shortens prompts for any AI (ChatGPT, Claude, Gemini, image models, agents), aiming for good results with fewer **total** tokens: prompt + answer + retries.
 
 ## What it does
 

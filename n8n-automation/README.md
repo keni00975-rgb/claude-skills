@@ -1,6 +1,6 @@
 # n8n-automation (v1.2)
 
-A Claude skill that plans, builds, tests and hands off n8n automations that work on the first import. Generic: any user, any language (it answers in the user's language).
+A Claude skill that plans, builds, tests and hands off n8n automations designed to import cleanly and run reliably. Always test a workflow before relying on it. Generic: any user, any language (it answers in the user's language).
 
 ## What's inside
 
