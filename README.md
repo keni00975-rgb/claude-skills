@@ -2,9 +2,9 @@
 
 # Claude Skills
 
-**Ready-to-use instructions that guide Claude through specialised tasks: business strategy, prompt writing, animated reels and n8n automation.**
+**Ready-to-use instructions that guide Claude through specialised tasks: business strategy, prompt writing, animated reels, n8n automation and reading public web pages.**
 
-![Skills](https://img.shields.io/badge/skills-4-8a6d3b)
+![Skills](https://img.shields.io/badge/skills-5-8a6d3b)
 ![Works with](https://img.shields.io/badge/works%20with-Claude.ai%20%7C%20Claude%20Code-c8a97e)
 ![Language](https://img.shields.io/badge/answers%20in-your%20language-6b5b45)
 [![License: CC BY-NC 4.0](https://img.shields.io/badge/license-CC%20BY--NC%204.0-a0855b)](LICENSE)
@@ -23,6 +23,7 @@
 | [**prompt-engineer**](prompt-engineer/) | 1.2 | Productivity | Writes, improves or shortens prompts for any AI, topic or language, aiming for good results with fewer total tokens. |
 | [**animated-reels**](animated-reels/) | 1.2.1 | Content | Turns an idea into a finished vertical video (1080×1920) with script, narration, word-by-word captions and motion graphics in paper, 3D or presenter style. Runs locally with Python and ffmpeg. |
 | [**n8n-automation**](n8n-automation/) | 1.2 | Automation | Plans, builds, tests and hands off n8n workflows (AI agents, webhooks, schedules) built to import cleanly, with a static checker for leaked secrets and broken webhook paths. |
+| [**obscura-kf**](obscura-kf/) | 1.1.1 | Research | Opens a public web page or PDF by its address (news, laws, government sites) and extracts clean text, tables and links, marking crossed-out text. Follows robots.txt and stops when a site refuses. Does not check whether a law is in force. |
 
 Every skill is generic: it works for anyone and replies in the user's language. The instructions themselves are written in English, which models follow most reliably.
 
@@ -89,7 +90,7 @@ These skills are provided **as is**, for educational and productivity purposes, 
 
 ## Em português
 
-Skills prontas que orientam o Claude em tarefas específicas: estratégia de negócios, criação de prompts, reels animados e automações no n8n. Todas respondem no idioma de quem usa, inclusive português.
+Skills prontas que orientam o Claude em tarefas específicas: estratégia de negócios, criação de prompts, reels animados, automações no n8n e leitura de páginas públicas. Todas respondem no idioma de quem usa, inclusive português.
 
 **Como instalar no claude.ai:** baixe a pasta da skill, compacte em `.zip`, abra **Plugins** (ou *Personalizar → Skills*) no Claude e envie o arquivo. **No Claude Code:** copie a pasta para `~/.claude/skills/`.
 

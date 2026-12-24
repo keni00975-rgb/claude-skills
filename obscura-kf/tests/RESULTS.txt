@@ -1,0 +1,29 @@
+test_article_is_preferred (__main__.Tests.test_article_is_preferred) ... ok
+test_date_from_structured_data (__main__.Tests.test_date_from_structured_data) ... ok
+test_dns_rebinding (__main__.Tests.test_dns_rebinding)
+The name answers with a public address each time it is checked, and with a private one when connecting. ... ok
+test_find_ignores_accents (__main__.Tests.test_find_ignores_accents) ... ok
+test_law_text_struck_and_links (__main__.Tests.test_law_text_struck_and_links) ... ok
+test_meta_refresh_is_followed_and_checked (__main__.Tests.test_meta_refresh_is_followed_and_checked) ... ok
+test_mostly_unread_page_is_flagged (__main__.Tests.test_mostly_unread_page_is_flagged) ... ok
+test_output_says_who_checked_the_address (__main__.Tests.test_output_says_who_checked_the_address) ... ok
+test_page_styles_hide_and_strike (__main__.Tests.test_page_styles_hide_and_strike) ... ok
+test_pdf_strike_is_not_confused_with_underline (__main__.Tests.test_pdf_strike_is_not_confused_with_underline) ... ok
+test_pdf_viewer_page_leads_to_the_file (__main__.Tests.test_pdf_viewer_page_leads_to_the_file) ... ok
+test_private_connection_is_closed_before_the_request (__main__.Tests.test_private_connection_is_closed_before_the_request) ... ok
+test_real_law_table_with_struck_cells (__main__.Tests.test_real_law_table_with_struck_cells)
+Page 120 of the consolidated CLT (art. 580): two revoked tables and the one that replaced them. ... ok
+test_redirect_is_checked_again (__main__.Tests.test_redirect_is_checked_again) ... ok
+test_refusals (__main__.Tests.test_refusals) ... ok
+test_report_never_claims_validity (__main__.Tests.test_report_never_claims_validity) ... ok
+test_robots_blocks_before_page_is_requested (__main__.Tests.test_robots_blocks_before_page_is_requested) ... ok
+test_robots_rules (__main__.Tests.test_robots_rules) ... ok
+test_scope_and_private_addresses (__main__.Tests.test_scope_and_private_addresses) ... ok
+test_table_of_a_law (__main__.Tests.test_table_of_a_law) ... ok
+test_waits_between_requests (__main__.Tests.test_waits_between_requests) ... ok
+test_whole_article (__main__.Tests.test_whole_article) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests
+
+OK

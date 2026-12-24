@@ -1,0 +1,13 @@
+# Exact versions used in the tests (Python 3.13.18, Linux)
+beautifulsoup4==4.15.0
+certifi==2026.11.20
+charset-normalizer==3.5.3
+html5lib==1.1
+idna==3.22
+pypdfium2==5.16.0
+requests==2.34.2
+six==1.17.0
+soupsieve==4.1.6
+typing_extensions==4.16.0
+urllib3==2.8.1
+webencodings==0.6.1

@@ -2,6 +2,15 @@
 
 All notable changes, per skill. Versions follow `MAJOR.MINOR.PATCH`: a new major means the way you use the skill changed, a minor adds abilities, a patch fixes problems.
 
+## obscura-kf
+
+### 1.1.1 (2026-12-23)
+- First published release, after three external reviews of the code and tests. Full history in [obscura-kf/CHANGELOG.md](obscura-kf/CHANGELOG.md).
+- Reads public HTML, PDF and text pages; whole articles of laws; tables; crossed-out text in HTML and PDF.
+- Honest by design: identifies itself, follows robots.txt, stops when a site refuses, reports what was not read, and always marks legal validity as not checked.
+- 22 automated tests. Not tested yet: a real HTML table with crossed-out cells.
+- Source of `tests/clt-art-580.pdf`: page 120 of 204 of Decree-Law 5.452/1943 (CLT, compiled text of planalto.gov.br printed on 2024-04-09), extracted from the [PDF published by the Ministry of Transport](https://www.gov.br/transportes/pt-br/servicos/gestao-de-pessoas/manuais-e-normativos/4.DECRETOLEIN5.452DE1DEMAIODE1943.pdf).
+
 ## n8n-automation
 
 ### 1.2 (2026-12-20)
